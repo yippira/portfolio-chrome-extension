@@ -1,0 +1,50 @@
+/* Mobile-only layout tweaks layered on top of the shared dashboard styles. */
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  overscroll-behavior-y: none;
+}
+
+.wrap {
+  padding: 16px 14px 40px;
+}
+
+.topbar {
+  gap: 10px;
+}
+.topbar h1 {
+  font-size: 20px;
+}
+
+/* Stack the allocation + benchmark row, and the pieces inside each. */
+.allocation-row {
+  grid-template-columns: 1fr;
+}
+.allocation-body {
+  flex-direction: column;
+  align-items: stretch;
+}
+.donut-wrap {
+  flex: none;
+  align-self: center;
+  width: 200px;
+  height: 200px;
+  margin-bottom: 6px;
+}
+.alloc-legend {
+  max-height: none;
+  overflow: visible;
+}
+.bench-grid {
+  grid-template-columns: 1fr;
+}
+
+/* Buttons a touch bigger for touch targets. */
+button {
+  min-height: 38px;
+}

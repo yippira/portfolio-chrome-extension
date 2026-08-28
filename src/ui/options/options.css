@@ -1,0 +1,71 @@
+.wrap {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
+}
+.wrap h1 {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+.wrap > p.lede {
+  color: var(--text-muted);
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.field {
+  margin-bottom: 18px;
+}
+.field label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.field .hint {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-faint);
+  line-height: 1.45;
+}
+.field .with-button {
+  display: flex;
+  gap: 8px;
+}
+.field .with-button input {
+  flex: 1;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.result {
+  margin-top: 16px;
+}
+
+.steps {
+  margin-top: 32px;
+  padding: 18px 20px;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.steps h2 {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.steps ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.steps code {
+  font-family: var(--mono);
+  background: var(--bg-sunken);
+  padding: 1px 5px;
+  border-radius: 4px;
+}

@@ -1,0 +1,47 @@
+body {
+  width: 320px;
+}
+.popup {
+  padding: 16px;
+}
+.popup .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+.popup .head h1 {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+.popup .nav {
+  font-size: 28px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.popup .day {
+  margin-top: 2px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.popup .meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.popup .row {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.popup .row button {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.popup .banner {
+  margin-top: 12px;
+  font-size: 13px;
+}

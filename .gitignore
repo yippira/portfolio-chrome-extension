@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-mobile/
+android/
+ios/
+icons/
+*.local
+*.apk
+.DS_Store
+npm-debug.log*

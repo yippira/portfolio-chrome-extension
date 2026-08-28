@@ -1,0 +1,41 @@
+{
+  "name": "ibkr-portfolio-tracker",
+  "version": "0.1.0",
+  "description": "Read-only Chrome extension that shows your Interactive Brokers portfolio via the Flex Web Service.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run make-icons && tsc --noEmit && vite build",
+    "build:mobile": "tsc --noEmit && vite build --config vite.config.mobile.ts",
+    "mobile:sync": "npm run build:mobile && cap sync android",
+    "mobile:open": "cap open android",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "make-icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/app": "^8.1.1",
+    "@capacitor/core": "^8.5.0",
+    "@capacitor/preferences": "^8.0.1",
+    "fast-xml-parser": "^5.11.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "recharts": "^3.10.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.5.0",
+    "@crxjs/vite-plugin": "^2.7.1",
+    "@types/chrome": "^0.2.7",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "@vitejs/plugin-react": "^6.1.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.2.2",
+    "vitest": "^4.1.11"
+  }
+}

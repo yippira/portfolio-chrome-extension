@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FlexQueryResponse queryName="Portfolio Tracker" type="AF">
+  <FlexStatements count="1">
+    <FlexStatement accountId="U1234567" fromDate="20250829" toDate="20260828" period="LastNCalendarDays" whenGenerated="20260828;170000">
+      <AccountInformation accountId="U1234567" currency="USD" name="Test Account" accountType="Individual" />
+      <EquitySummaryInBase>
+        <EquitySummaryByReportDateInBase accountId="U1234567" reportDate="20260824" cash="10000.00" stock="90000.00" total="100000.00" />
+        <EquitySummaryByReportDateInBase accountId="U1234567" reportDate="20260825" cash="10000.00" stock="91500.00" total="101500.00" />
+        <EquitySummaryByReportDateInBase accountId="U1234567" reportDate="20260826" cash="10000.00" stock="90800.00" total="100800.00" />
+        <EquitySummaryByReportDateInBase accountId="U1234567" reportDate="20260827" cash="10250.00" stock="93000.00" total="103250.00" />
+        <EquitySummaryByReportDateInBase accountId="U1234567" reportDate="20260828" cash="10250.00" stock="94750.00" total="105000.00" />
+      </EquitySummaryInBase>
+      <OpenPositions>
+        <OpenPosition accountId="U1234567" currency="USD" symbol="AAPL" description="APPLE INC" assetCategory="STK"
+          levelOfDetail="SUMMARY" fxRateToBase="1" position="200" markPrice="235.00" positionValue="47000.00" multiplier="1"
+          costBasisPrice="150.00" costBasisMoney="30000.00" fifoPnlUnrealized="17000.00" />
+        <OpenPosition accountId="U1234567" currency="USD" symbol="MSFT" description="MICROSOFT CORP" assetCategory="STK"
+          levelOfDetail="SUMMARY" fxRateToBase="1" position="80" markPrice="410.00" positionValue="32800.00" multiplier="1"
+          costBasisPrice="300.00" costBasisMoney="24000.00" fifoPnlUnrealized="8800.00" />
+        <OpenPosition accountId="U1234567" currency="USD" symbol="VOO" description="VANGUARD S&amp;P 500 ETF" assetCategory="STK"
+          levelOfDetail="SUMMARY" fxRateToBase="1" position="30" markPrice="498.33" positionValue="14950.00" multiplier="1"
+          costBasisPrice="450.00" costBasisMoney="13500.00" fifoPnlUnrealized="1450.00" />
+        <OpenPosition accountId="U1234567" currency="USD" symbol="SPY   260130C00600000" description="SPY 30JAN26 600 C" assetCategory="OPT"
+          levelOfDetail="LOT" position="1" markPrice="12.00" positionValue="1200.00" multiplier="100"
+          costBasisPrice="8.00" costBasisMoney="800.00" fifoPnlUnrealized="400.00" />
+      </OpenPositions>
+      <CashReport>
+        <CashReportCurrency accountId="U1234567" currency="BASE_SUMMARY" endingCash="10250.00" />
+      </CashReport>
+      <ChangeInNAV accountId="U1234567" fromDate="20250829" toDate="20260828" startingValue="80000.00" endingValue="105000.00" />
+    </FlexStatement>
+  </FlexStatements>
+</FlexQueryResponse>
