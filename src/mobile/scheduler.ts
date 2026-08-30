@@ -9,7 +9,12 @@
  */
 
 import { App } from '@capacitor/app'
-import { refreshWidgetSnapshot, runQuoteRefresh, runRefresh } from '../core/engine'
+import {
+  maybeRefreshSignals,
+  refreshWidgetSnapshot,
+  runQuoteRefresh,
+  runRefresh,
+} from '../core/engine'
 import { getMeta, getSettings, isConfigured } from '../lib/storage'
 
 const TICK_MS = 60_000
@@ -35,6 +40,8 @@ async function tick(): Promise<void> {
     ) {
       await runQuoteRefresh()
     }
+    // Own slow cadence; no-ops when disabled or the cache is still fresh.
+    await maybeRefreshSignals()
   } finally {
     running = false
   }

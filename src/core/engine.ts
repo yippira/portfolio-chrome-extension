@@ -11,6 +11,9 @@ import { parseFlexStatement } from '../lib/providers/flex/flexParser'
 import { fetchFlexStatementXml } from '../lib/providers/flex/flexClient'
 import { enrichWithLiveQuotes } from '../lib/quotes/enrich'
 import { fetchBenchmarks, type BenchmarkSeries } from '../lib/quotes/benchmarks'
+import { toYahooSymbol } from '../lib/quotes/symbolMap'
+import { getSignals, refreshSignals, signalsCacheAgeMinutes } from '../lib/signals'
+import type { SignalHolding } from '../lib/signals'
 import { getKvSession } from '../lib/kv'
 import {
   applyLatest,
@@ -21,8 +24,10 @@ import {
   getNavHistory,
   getPositionHistory,
   getSettings,
+  getSignalTargets,
   getStatement,
   isConfigured,
+  setSignalTarget,
   setWidgetSnapshot,
   updateMeta,
   MANUAL_REFRESH_COOLDOWN_MS,
@@ -35,6 +40,7 @@ import type {
   RefreshResult,
   Request,
   ResponseFor,
+  SignalsResult,
   TestConnectionResult,
 } from '../lib/messaging'
 
@@ -181,6 +187,8 @@ export async function runRefresh(opts: RefreshOpts): Promise<RefreshResult> {
       if (liveQuotes) await overlayQuotes(statement, provider.id)
       else await refreshWidgetSnapshot()
 
+      void maybeRefreshSignals()
+
       return { ok: true }
     } catch (err) {
       const pe = toProviderError(err)
@@ -237,6 +245,98 @@ export async function getBenchmarks(symbols: string[]): Promise<BenchmarksResult
   }
 
   return { ok: true, data: fresh }
+}
+
+// ---- Holding signals -------------------------------------------
+
+const SIGNAL_ASSET_CLASSES = new Set(['STK', 'ETF', 'FUND', 'CRYPTO'])
+
+/** The distinct quotable holdings in the latest snapshot, as Yahoo symbols. */
+async function signalHoldings(): Promise<SignalHolding[]> {
+  const latest = await getLatest()
+  if (!latest) return []
+  const seen = new Set<string>()
+  const out: SignalHolding[] = []
+  for (const p of latest.positions) {
+    if (!SIGNAL_ASSET_CLASSES.has(p.assetClass) || p.quantity === 0) continue
+    if (seen.has(p.symbol)) continue
+    seen.add(p.symbol)
+    out.push({ symbol: p.symbol, yahooSymbol: toYahooSymbol(p.symbol, p.listingExchange) })
+  }
+  return out
+}
+
+let signalsInFlight: Promise<string | null> | null = null
+
+export function isSignalsRefreshInFlight(): boolean {
+  return signalsInFlight != null
+}
+
+/** Refetch signal metrics for every holding. Best-effort; never throws. */
+export async function runSignalsRefresh(): Promise<{ ok: boolean; error?: string }> {
+  const { signalsEnabled } = await getSettings()
+  if (!signalsEnabled) return { ok: false, error: 'Signals are off.' }
+
+  if (!signalsInFlight) {
+    signalsInFlight = (async () => {
+      try {
+        const holdings = await signalHoldings()
+        if (holdings.length === 0) return null
+        return await refreshSignals(holdings)
+      } catch {
+        return null
+      } finally {
+        signalsInFlight = null
+      }
+    })()
+  }
+  await signalsInFlight
+  return { ok: true }
+}
+
+/** Refresh signals if enabled and the cache is older than the user's cadence. */
+export async function maybeRefreshSignals(): Promise<void> {
+  const { signalsEnabled, signalsRefreshMinutes } = await getSettings()
+  if (!signalsEnabled) return
+  if ((await signalsCacheAgeMinutes()) < signalsRefreshMinutes) return
+  await runSignalsRefresh()
+}
+
+export async function getSignalsState(): Promise<SignalsResult> {
+  const [{ signalsEnabled }, targets, holdings] = await Promise.all([
+    getSettings(),
+    getSignalTargets(),
+    signalHoldings(),
+  ])
+  if (!signalsEnabled) {
+    return {
+      ok: true,
+      enabled: false,
+      signals: {},
+      targets,
+      refreshedAt: null,
+      refreshing: false,
+      notes: [],
+    }
+  }
+  const { signals, refreshedAt, notes } = await getSignals(holdings, targets)
+  return {
+    ok: true,
+    enabled: true,
+    signals,
+    targets,
+    refreshedAt,
+    refreshing: isSignalsRefreshInFlight(),
+    notes,
+  }
+}
+
+export async function updateSignalTarget(
+  symbol: string,
+  target: number | null,
+): Promise<SignalsResult> {
+  await setSignalTarget(symbol, target)
+  return getSignalsState()
 }
 
 // ---- Test connection -------------------------------------------
@@ -309,6 +409,14 @@ export async function handleRequest<R extends Request>(message: R): Promise<Resp
       return (await getBenchmarks(message.symbols ?? [])) as ResponseFor<R>
     case 'TEST_CONNECTION':
       return (await testConnection(message.token, message.queryId)) as ResponseFor<R>
+    case 'GET_SIGNALS':
+      return (await getSignalsState()) as ResponseFor<R>
+    case 'REFRESH_SIGNALS': {
+      await runSignalsRefresh()
+      return (await getSignalsState()) as ResponseFor<R>
+    }
+    case 'SET_SIGNAL_TARGET':
+      return (await updateSignalTarget(message.symbol, message.target)) as ResponseFor<R>
     default:
       return { ok: false, error: 'Unknown message' } as ResponseFor<R>
   }

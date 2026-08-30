@@ -36,6 +36,14 @@ export interface Settings {
   quoteRefreshMinutes: number
   /** Blur monetary amounts across the UI (percentages stay visible). */
   privacyMode: boolean
+  /**
+   * Fetch per-holding screening signals (moving averages, RSI, 52-week range,
+   * earnings / ex-div countdown, news headlines) from Yahoo Finance. Sends your
+   * ticker symbols only, on its own slow timer. Off by default.
+   */
+  signalsEnabled: boolean
+  /** How often to refresh signals, minutes (own timer, no IBKR call). */
+  signalsRefreshMinutes: number
 }
 
 export interface Meta {
@@ -57,6 +65,8 @@ export const MIN_REFRESH_MINUTES = 15
 export const DEFAULT_REFRESH_MINUTES = 60
 export const MIN_QUOTE_REFRESH_MINUTES = 5
 export const DEFAULT_QUOTE_REFRESH_MINUTES = 15
+export const MIN_SIGNALS_REFRESH_MINUTES = 60
+export const DEFAULT_SIGNALS_REFRESH_MINUTES = 240
 /** IBKR throttles regeneration of the same query; stay well clear. */
 export const MANUAL_REFRESH_COOLDOWN_MS = 5 * 60 * 1000
 export const POSITION_HISTORY_MAX_DAYS = 730
@@ -69,6 +79,8 @@ const DEFAULT_SETTINGS: Settings = {
   liveQuotes: false,
   quoteRefreshMinutes: DEFAULT_QUOTE_REFRESH_MINUTES,
   privacyMode: false,
+  signalsEnabled: false,
+  signalsRefreshMinutes: DEFAULT_SIGNALS_REFRESH_MINUTES,
 }
 
 /**
@@ -116,6 +128,8 @@ type StorageShape = {
   flowHistory: FlowPoint[]
   positionHistory: PositionHistory
   widget: WidgetSnapshot | null
+  /** Manual fair-value targets, keyed by IBKR symbol (native currency). */
+  signalTargets: Record<string, number>
 }
 
 async function get<K extends keyof StorageShape>(
@@ -145,6 +159,9 @@ export async function updateSettings(patch: Partial<Settings>): Promise<Settings
   if (next.refreshMinutes < MIN_REFRESH_MINUTES) next.refreshMinutes = MIN_REFRESH_MINUTES
   if (next.quoteRefreshMinutes < MIN_QUOTE_REFRESH_MINUTES) {
     next.quoteRefreshMinutes = MIN_QUOTE_REFRESH_MINUTES
+  }
+  if (next.signalsRefreshMinutes < MIN_SIGNALS_REFRESH_MINUTES) {
+    next.signalsRefreshMinutes = MIN_SIGNALS_REFRESH_MINUTES
   }
   await set('settings', next)
   return next
@@ -287,6 +304,21 @@ export async function applyLatest(
 
 export async function setWidgetSnapshot(w: WidgetSnapshot): Promise<void> {
   await set('widget', w)
+}
+
+// ---- Signal targets --------------------------------------------------
+
+export async function getSignalTargets(): Promise<Record<string, number>> {
+  return get('signalTargets', {})
+}
+
+/** Set (or clear, with `null`) the manual fair-value target for one symbol. */
+export async function setSignalTarget(symbol: string, target: number | null): Promise<Record<string, number>> {
+  const next = { ...(await getSignalTargets()) }
+  if (target == null || !Number.isFinite(target) || target <= 0) delete next[symbol]
+  else next[symbol] = target
+  await set('signalTargets', next)
+  return next
 }
 
 // ---- Change subscription (for UI) ----------------------------------------

@@ -1,6 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import type { Position } from '../../../lib/models'
+import type { HoldingSignal } from '../../../lib/signals/types'
 import { formatCurrency, formatNumber, formatPercent, pnlSign } from '../../../lib/format'
+import { SignalGlyphs } from './SignalGlyphs'
+import { SignalDetail } from './SignalDetail'
 
 type SortKey =
   | 'symbol'
@@ -178,13 +181,19 @@ export function PositionsTable({
   positions,
   currency,
   layout = 'table',
+  signals,
+  onSetTarget,
 }: {
   positions: Position[]
   currency: string
   layout?: 'table' | 'cards'
+  signals?: Record<string, HoldingSignal>
+  onSetTarget?: (symbol: string, target: number | null) => void | Promise<void>
 }) {
   const { sorted, sortKey, setSortKey, dir, setDir, toggleSort } = useSorted(positions)
   const maxWeight = Math.max(...positions.map((p) => Math.abs(p.portfolioWeight)), 0.0001)
+  const [openSym, setOpenSym] = useState<string | null>(null)
+  const toggleOpen = (sym: string) => setOpenSym((s) => (s === sym ? null : sym))
 
   // Symbol first, then the active sort column, then the rest in default order.
   const orderedKeys: SortKey[] = [
@@ -237,24 +246,32 @@ export function PositionsTable({
         </div>
 
         <div className="pos-cards">
-          {sorted.map((p) => (
-            <div className="pos-card" key={`${p.symbol}-${p.assetClass}-${p.nativeCurrency}`}>
-              <div className="pc-head">{symbolNode(p)}</div>
-              <div className="pc-grid">
-                {gridKeys.map((k) => {
-                  const def = CELLS[k]
-                  return (
-                    <div className="pc-cell" key={k}>
-                      <span className="pc-l">{def.label}</span>
-                      <span className={`pc-v mono ${def.cls?.(p) ?? ''}`}>
-                        {def.render(p, ctx)}
-                      </span>
-                    </div>
-                  )
-                })}
+          {sorted.map((p) => {
+            const sig = signals?.[p.symbol]
+            const open = openSym === p.symbol
+            return (
+              <div className="pos-card" key={`${p.symbol}-${p.assetClass}-${p.nativeCurrency}`}>
+                <div className="pc-head">
+                  {symbolNode(p)}
+                  {sig && <SignalGlyphs signal={sig} onClick={() => toggleOpen(p.symbol)} />}
+                </div>
+                <div className="pc-grid">
+                  {gridKeys.map((k) => {
+                    const def = CELLS[k]
+                    return (
+                      <div className="pc-cell" key={k}>
+                        <span className="pc-l">{def.label}</span>
+                        <span className={`pc-v mono ${def.cls?.(p) ?? ''}`}>
+                          {def.render(p, ctx)}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+                {open && sig && <SignalDetail signal={sig} onSetTarget={onSetTarget} />}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
         {note}
       </div>
@@ -277,19 +294,39 @@ export function PositionsTable({
           </tr>
         </thead>
         <tbody>
-          {sorted.map((p) => (
-            <tr key={`${p.symbol}-${p.assetClass}-${p.nativeCurrency}`}>
-              {orderedKeys.map((k) =>
-                k === 'symbol' ? (
-                  <td key={k}>{CELLS[k].render(p, ctx)}</td>
-                ) : (
-                  <td key={k} className={`mono ${CELLS[k].cls?.(p) ?? ''}`}>
-                    {CELLS[k].render(p, ctx)}
-                  </td>
-                ),
-              )}
-            </tr>
-          ))}
+          {sorted.map((p) => {
+            const sig = signals?.[p.symbol]
+            const open = openSym === p.symbol
+            return (
+              <Fragment key={`${p.symbol}-${p.assetClass}-${p.nativeCurrency}`}>
+                <tr className={sig ? 'has-sig' : undefined}>
+                  {orderedKeys.map((k) =>
+                    k === 'symbol' ? (
+                      <td key={k}>
+                        <span className="sym-cell">
+                          {CELLS[k].render(p, ctx)}
+                          {sig && (
+                            <SignalGlyphs signal={sig} onClick={() => toggleOpen(p.symbol)} />
+                          )}
+                        </span>
+                      </td>
+                    ) : (
+                      <td key={k} className={`mono ${CELLS[k].cls?.(p) ?? ''}`}>
+                        {CELLS[k].render(p, ctx)}
+                      </td>
+                    ),
+                  )}
+                </tr>
+                {open && sig && (
+                  <tr className="sig-row">
+                    <td colSpan={orderedKeys.length}>
+                      <SignalDetail signal={sig} onSetTarget={onSetTarget} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            )
+          })}
         </tbody>
       </table>
       {note}

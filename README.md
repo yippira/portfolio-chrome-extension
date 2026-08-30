@@ -83,6 +83,26 @@ npm run typecheck
   `chrome.storage.local`, so per-position history charts can be added later even
   though Flex only returns account-level NAV history.
 
+## Holding signals (optional)
+
+Enable **Holding signals** in settings for a per-holding screening indicator. It
+sends only your ticker symbols to Yahoo Finance, on its own slow timer (default
+4 h, no IBKR call), and caches the result locally.
+
+- **Compact row indicator** — a tone dot + a few glyphs on each positions row
+  (e.g. `↓` below the 200-day average, `◆` earnings soon, `≋` unusual volume).
+  Tap it for the full breakdown.
+- **Drawer** — 50/200-day averages and % distance, golden/death cross, RSI-14,
+  52-week range bar, volume ratio, projected ex-dividend / best-effort earnings
+  date, recent headlines with naive keyword flags (downgrade, beats, lawsuit…).
+- **Signals screen** — the `Signals` tab compares every holding in one sortable
+  table and shows a "N of M holdings flagged" count.
+- **Manual fair-value target** — paste a number (e.g. from Qualtrim) on any
+  holding to track live discount / premium vs. that target.
+
+Earnings dates come from an endpoint that Yahoo often gates, so that one is
+best-effort; everything derived from the daily price chart is reliable.
+
 ## Live quotes (optional)
 
 Flex data is end-of-day (often T-1/T-2). Enable **Blend live quotes** in settings
@@ -154,3 +174,37 @@ one folder under `providers/` and a setting to choose it — no UI changes.
 - Realized P/L and dividend income
 - Live **Client Portal** provider for exact intraday data (vs. the quote blend)
 - Android build (Capacitor wrapper — see `mobile/`)
+
+### Holding signals — remaining phases
+
+Phase 1 (chart-derived signals + best-effort earnings/ex-div + news) and the
+manual fair-value target are **built** — see "Holding signals" above. Still to do:
+
+**Phase 2 — best-effort / from fundamentals**
+
+- Analyst **rating + price-target gap**, **PEG / forward P/E**, **FCF yield** —
+  shown as informational chips, hidden when Yahoo doesn't return them
+- A "crossed your target" alert (needs the alerting work below)
+
+**Phase 3 — Qualtrim integration (extension only, grey area)**
+
+Qualtrim has no public API. An extension with a host permission for
+`qualtrim.com` could read the logged-in user's own data (fair value, quality /
+dividend-safety scores) from its internal API and use that as the signal.
+Powerful, but undocumented, fragile, and against Qualtrim's ToS for automated
+access — a personal-use judgement call. Not possible in the Android app without
+also logging into Qualtrim in a WebView.
+
+### QQQ research screener (future)
+
+Run the Phase-1 signals across **all ~100 Nasdaq-100 holdings** (constituent
+list from Yahoo or a bundled static list), rank them, and surface a short list of
+names worth researching — filtered by the criteria you care about (e.g. below
+200-DMA + earnings not imminent + reasonable forward P/E). Separate screen from
+the portfolio views.
+
+### Alerting
+
+Push a notification (extension: `chrome.notifications`; Android: local
+notification) when a signal fires for a holding — earnings tomorrow, price
+crossed a manual target, RSI < 30, a flagged headline.

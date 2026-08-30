@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { usePortfolio } from '../shared/usePortfolio'
+import { useSignals } from '../shared/useSignals'
 import { useApplyPrivacy, PrivacyToggle } from '../shared/privacy'
+import { SignalsView } from '../signals/SignalsView'
 import { sendMessage } from '../../lib/messaging'
 import { summarizeReturns } from '../../lib/returns'
 import { formatDate, formatRelativeTime } from '../../lib/format'
@@ -18,6 +20,8 @@ export function App({
 }: { onOpenSettings?: () => void; mobile?: boolean } = {}) {
   const openOptions = onOpenSettings ?? defaultOpenSettings
   const { state, loading, refreshing, refresh, reload } = usePortfolio()
+  const signals = useSignals()
+  const [view, setView] = useState<'portfolio' | 'signals'>('portfolio')
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null)
   const [quoteBusy, setQuoteBusy] = useState(false)
   useApplyPrivacy(state?.settings.privacyMode)
@@ -71,6 +75,44 @@ export function App({
     )
   }
 
+  const tabs = (
+    <div className="view-tabs">
+      <button
+        className={view === 'portfolio' ? 'active' : ''}
+        onClick={() => setView('portfolio')}
+      >
+        Portfolio
+      </button>
+      <button className={view === 'signals' ? 'active' : ''} onClick={() => setView('signals')}>
+        Signals
+        {signals.data?.enabled &&
+          (() => {
+            const flagged = Object.values(signals.data.signals).filter(
+              (s) => s.tone === 'neg' || s.tone === 'warn',
+            ).length
+            return flagged > 0 ? <span className="tab-badge">{flagged}</span> : null
+          })()}
+      </button>
+    </div>
+  )
+
+  if (view === 'signals') {
+    return (
+      <SignalsView
+        positions={state.latest?.positions ?? []}
+        signals={signals.data?.signals ?? {}}
+        refreshedAt={signals.data?.refreshedAt ?? null}
+        refreshing={signals.refreshing || !!signals.data?.refreshing}
+        notes={signals.data?.notes ?? []}
+        enabled={!!signals.data?.enabled}
+        tabs={tabs}
+        onRefresh={() => void signals.refresh()}
+        onSetTarget={signals.setTarget}
+        onOpenSettings={openOptions}
+      />
+    )
+  }
+
   const { latest, meta, navHistory, flowHistory } = state
   const pricing = latest?.pricing
   const live = pricing?.mode === 'live'
@@ -87,6 +129,7 @@ export function App({
 
   return (
     <div className="wrap">
+      {tabs}
       <div className="topbar">
         <div>
           <h1>Portfolio</h1>
@@ -199,6 +242,8 @@ export function App({
               positions={latest.positions}
               currency={latest.account.currency}
               layout={mobile ? 'cards' : 'table'}
+              signals={signals.data?.enabled ? signals.data.signals : undefined}
+              onSetTarget={signals.setTarget}
             />
           </div>
         </>

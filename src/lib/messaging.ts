@@ -4,6 +4,7 @@ import type { Meta, Settings } from './storage'
 import type { PortfolioSnapshot, NavPoint, FlowPoint, PositionHistory } from './models'
 import type { ProviderErrorCode } from './providers/types'
 import type { BenchmarkSeries } from './quotes/benchmarks'
+import type { HoldingSignal } from './signals/types'
 
 export interface PortfolioState {
   configured: boolean
@@ -40,12 +41,26 @@ export interface BenchmarksResult {
   error?: string
 }
 
+export interface SignalsResult {
+  ok: boolean
+  enabled: boolean
+  signals: Record<string, HoldingSignal>
+  targets: Record<string, number>
+  refreshedAt: string | null
+  refreshing: boolean
+  notes: string[]
+  error?: string
+}
+
 export type Request =
   | { type: 'GET_STATE' }
   | { type: 'REFRESH'; force?: boolean }
   | { type: 'REFRESH_QUOTES' }
   | { type: 'GET_BENCHMARKS'; symbols?: string[] }
   | { type: 'TEST_CONNECTION'; token: string; queryId: string }
+  | { type: 'GET_SIGNALS' }
+  | { type: 'REFRESH_SIGNALS' }
+  | { type: 'SET_SIGNAL_TARGET'; symbol: string; target: number | null }
 
 export type ResponseFor<R extends Request> = R extends { type: 'GET_STATE' }
   ? PortfolioState
@@ -57,7 +72,13 @@ export type ResponseFor<R extends Request> = R extends { type: 'GET_STATE' }
         ? BenchmarksResult
         : R extends { type: 'TEST_CONNECTION' }
           ? TestConnectionResult
-          : never
+          : R extends { type: 'GET_SIGNALS' }
+            ? SignalsResult
+            : R extends { type: 'REFRESH_SIGNALS' }
+              ? SignalsResult
+              : R extends { type: 'SET_SIGNAL_TARGET' }
+                ? SignalsResult
+                : never
 
 export type MessageTransport = <R extends Request>(req: R) => Promise<ResponseFor<R>>
 

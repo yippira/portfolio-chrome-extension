@@ -4,12 +4,14 @@ import {
   updateSettings,
   MIN_REFRESH_MINUTES,
   MIN_QUOTE_REFRESH_MINUTES,
+  MIN_SIGNALS_REFRESH_MINUTES,
   type Settings,
 } from '../../lib/storage'
 import { sendMessage, type TestConnectionResult } from '../../lib/messaging'
 
 const REFRESH_OPTIONS = [15, 30, 60, 120, 240]
 const QUOTE_REFRESH_OPTIONS = [5, 10, 15, 30, 60]
+const SIGNALS_REFRESH_OPTIONS = [60, 120, 240, 360, 720]
 
 export function Options() {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -20,6 +22,8 @@ export function Options() {
   const [liveQuotes, setLiveQuotes] = useState(false)
   const [quoteRefreshMinutes, setQuoteRefreshMinutes] = useState(15)
   const [privacyMode, setPrivacyMode] = useState(false)
+  const [signalsEnabled, setSignalsEnabled] = useState(false)
+  const [signalsRefreshMinutes, setSignalsRefreshMinutes] = useState(240)
   const [showToken, setShowToken] = useState(false)
   const [busy, setBusy] = useState<'test' | 'save' | null>(null)
   const [test, setTest] = useState<TestConnectionResult | null>(null)
@@ -35,6 +39,8 @@ export function Options() {
       setLiveQuotes(s.liveQuotes)
       setQuoteRefreshMinutes(s.quoteRefreshMinutes)
       setPrivacyMode(s.privacyMode)
+      setSignalsEnabled(s.signalsEnabled)
+      setSignalsRefreshMinutes(s.signalsRefreshMinutes)
     })
   }, [])
 
@@ -60,6 +66,8 @@ export function Options() {
         liveQuotes,
         quoteRefreshMinutes: Math.max(MIN_QUOTE_REFRESH_MINUTES, quoteRefreshMinutes),
         privacyMode,
+        signalsEnabled,
+        signalsRefreshMinutes: Math.max(MIN_SIGNALS_REFRESH_MINUTES, signalsRefreshMinutes),
       })
       setSaved(true)
       if (token.trim() && queryId.trim()) {
@@ -79,7 +87,9 @@ export function Options() {
     refreshMinutes !== settings.refreshMinutes ||
     liveQuotes !== settings.liveQuotes ||
     quoteRefreshMinutes !== settings.quoteRefreshMinutes ||
-    privacyMode !== settings.privacyMode
+    privacyMode !== settings.privacyMode ||
+    signalsEnabled !== settings.signalsEnabled ||
+    signalsRefreshMinutes !== settings.signalsRefreshMinutes
 
   return (
     <div className="wrap">
@@ -221,6 +231,46 @@ export function Options() {
           Blur all monetary amounts (percentages stay visible). Toggle any time with the
           eye button in the popup or dashboard, or <code>Alt+Shift+H</code>.
         </div>
+      </div>
+
+      <div className="field">
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={signalsEnabled}
+            style={{ width: 'auto' }}
+            onChange={(e) => setSignalsEnabled(e.target.checked)}
+          />
+          Holding signals
+        </label>
+        <div className="hint">
+          Show a per-holding screening indicator — price vs the 50/200-day moving averages,
+          RSI, 52-week range, unusual volume, an earnings / ex-dividend countdown and flagged
+          news headlines. Your <strong>ticker symbols</strong> (not account data) are sent to
+          Yahoo Finance on a slow timer. Paste a fair-value target on any holding to track
+          discount/premium.
+        </div>
+        {signalsEnabled && (
+          <div style={{ marginTop: 10 }}>
+            <label htmlFor="srefresh">Refresh signals every</label>
+            <select
+              id="srefresh"
+              value={signalsRefreshMinutes}
+              onChange={(e) => setSignalsRefreshMinutes(Number(e.target.value))}
+              style={{ maxWidth: 200 }}
+            >
+              {SIGNALS_REFRESH_OPTIONS.map((m) => (
+                <option key={m} value={m}>
+                  {m < 60 ? `${m} minutes` : `${m / 60} hour${m > 60 ? 's' : ''}`}
+                </option>
+              ))}
+            </select>
+            <div className="hint">
+              No IBKR call. These indicators barely move intra-day. Minimum{' '}
+              {MIN_SIGNALS_REFRESH_MINUTES} minutes.
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="actions">
